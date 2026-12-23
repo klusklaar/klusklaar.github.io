@@ -81,7 +81,12 @@
                       rows="5"
                       placeholder="Vertel ons wat je van KlusKlaar vond..."
                       required maxlength="3000"></textarea>
-
+                        <label for="foto">Foto toevoegen (optioneel)</label>
+            <input type="file"
+                   id="foto"
+                   name="foto"
+                   accept="image/jpeg,image/png,image/webp">
+            <small>JPG, PNG of WebP. Maximaal 5 MB.</small>
             <button type="submit" id="submitReview">
                 Beoordeling indienen
             </button>
