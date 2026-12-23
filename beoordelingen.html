@@ -128,7 +128,7 @@
     async function laadBeoordelingen() {
         const { data, error } = await supabaseClient
             .from("publieke_beoordelingen")
-            .select("naam, sterren, ervaring, created_at")
+            .select("naam, sterren, ervaring, foto_pad, created_at")
             .order("created_at", { ascending: false });
 
         if (error) {
@@ -164,7 +164,18 @@
             article.appendChild(naam);
             article.appendChild(sterren);
             article.appendChild(ervaring);
+            if (review.foto_pad) {
+    const foto = document.createElement("img");
 
+    foto.src = supabaseClient.storage
+        .from("beoordelingsfotos")
+        .getPublicUrl(review.foto_pad).data.publicUrl;
+
+    foto.alt = "Foto bij beoordeling";
+    foto.className = "review-photo";
+
+    article.appendChild(foto);
+}
             reviewsList.appendChild(article);
         });
     }
