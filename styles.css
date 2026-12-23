@@ -688,3 +688,12 @@ footer p {
 .info-section {
     text-align: center;
 }
+.review-photo {
+    width: 100%;
+    max-width: 350px;
+    max-height: 250px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-top: 12px;
+    display: block;
+}
