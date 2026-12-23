@@ -85,7 +85,7 @@ header {
 .hero {
     background-image:
         linear-gradient(rgba(20, 45, 25, 0.35), rgba(20, 45, 25, 0.35)),
-        url("tuin-hero.png");
+       url("tuin-hero.png");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
