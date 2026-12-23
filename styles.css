@@ -696,4 +696,6 @@ footer p {
     border-radius: 12px;
     margin-top: 12px;
     display: block;
+    margin-left: auto;
+    margin-right: auto;
 }
