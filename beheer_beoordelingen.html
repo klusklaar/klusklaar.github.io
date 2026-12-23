@@ -8,73 +8,63 @@
     <link rel="stylesheet" href="styles.css">
 
     <style>
-        .admin-container {
-            max-width: 900px;
-            margin: 40px auto;
-            padding: 20px;
+        /* Footer blijft onderaan de pagina */
+        html,
+        body {
+            min-height: 100%;
         }
 
-        .admin-card {
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex: 1;
+        }
+
+        footer {
+            margin-top: auto;
+        }
+
+        /* Beoordelingen in het beheergedeelte */
+        .admin-review-card {
             background: #f3f6ef;
-            padding: 22px;
-            margin: 20px 0;
-            border-radius: 14px;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 12px;
         }
 
-        .admin-card h3 {
+        .admin-review-card h3 {
             margin-top: 0;
         }
 
-        .admin-photo {
+        .admin-review-photo {
             display: block;
             max-width: 100%;
             width: 350px;
             max-height: 280px;
             object-fit: contain;
-            margin: 18px auto;
             border-radius: 12px;
+            margin: 12px auto;
         }
 
         .admin-buttons {
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
-            margin-top: 18px;
+            margin-top: 15px;
         }
 
-        .admin-buttons button {
-            cursor: pointer;
-        }
-
-        .status-pending {
+        .admin-status-pending {
             color: #986500;
             font-weight: bold;
         }
 
-        .status-approved {
+        .admin-status-approved {
             color: #28733b;
             font-weight: bold;
-        }
-
-        .admin-message {
-            margin: 15px 0;
-            font-weight: bold;
-        }
-
-        .admin-login {
-            max-width: 450px;
-            margin: 30px auto;
-        }
-
-        .admin-login input {
-            width: 100%;
-            box-sizing: border-box;
-            margin-bottom: 15px;
-        }
-
-        .admin-login button {
-            width: 100%;
         }
     </style>
 </head>
@@ -92,35 +82,52 @@
     </nav>
 </header>
 
-<main class="admin-container">
+<main>
 
-    <h1>Beheer KlusKlaar</h1>
+    <section class="review-form-section">
 
-    <section id="loginSection" class="admin-login">
-        <h2>Inloggen</h2>
-        <p>Log in om beoordelingen te beheren.</p>
+        <h1>Beheer KlusKlaar</h1>
 
-        <form id="loginForm">
-            <label for="email">E-mailadres</label>
-            <input type="email" id="email" required>
+        <!-- Inloggen -->
+        <div id="loginSection">
 
-            <label for="password">Wachtwoord</label>
-            <input type="password" id="password" required>
+            <h2>Inloggen</h2>
+            <p>Log in om beoordelingen te beheren.</p>
 
-            <button type="submit" id="loginButton">Inloggen</button>
-            <p id="loginMessage" class="admin-message" role="status"></p>
-        </form>
-    </section>
+            <form id="loginForm" class="review-form">
 
-    <section id="adminSection" style="display:none;">
+                <label for="email">E-mailadres</label>
+                <input type="email" id="email" required>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap;">
-            <h2>Ingediende beoordelingen</h2>
-            <button type="button" id="logoutButton">Uitloggen</button>
+                <label for="password">Wachtwoord</label>
+                <input type="password" id="password" required>
+
+                <button type="submit" id="loginButton">Inloggen</button>
+
+                <p id="loginMessage" role="status"></p>
+
+            </form>
+
         </div>
 
-        <p id="adminMessage" class="admin-message" role="status"></p>
-        <div id="adminReviews"></div>
+        <!-- Beheeromgeving -->
+        <div id="adminSection" style="display:none;">
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap;">
+
+                <h2>Ingediende beoordelingen</h2>
+
+                <button type="button" id="logoutButton">
+                    Uitloggen
+                </button>
+
+            </div>
+
+            <p id="adminMessage" role="status"></p>
+
+            <div id="adminReviews"></div>
+
+        </div>
 
     </section>
 
@@ -141,6 +148,7 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
+// Elementen ophalen
 const loginSection = document.getElementById("loginSection");
 const adminSection = document.getElementById("adminSection");
 const loginForm = document.getElementById("loginForm");
@@ -149,10 +157,12 @@ const adminMessage = document.getElementById("adminMessage");
 const adminReviews = document.getElementById("adminReviews");
 const loginButton = document.getElementById("loginButton");
 
+// Bericht tonen
 function showMessage(element, message) {
     element.textContent = message;
 }
 
+// HTML-element maken
 function makeElement(tag, text, className) {
     const element = document.createElement(tag);
     element.textContent = text;
@@ -177,6 +187,7 @@ async function checkLogin() {
     if (session) {
         loginSection.style.display = "none";
         adminSection.style.display = "block";
+
         await loadReviews();
     } else {
         loginSection.style.display = "block";
@@ -207,12 +218,14 @@ loginForm.addEventListener("submit", async (event) => {
     }
 
     showMessage(loginMessage, "Inloggen gelukt!");
+
     await checkLogin();
 });
 
 // Beoordelingen ophalen
 async function loadReviews() {
     adminReviews.replaceChildren();
+
     showMessage(adminMessage, "Beoordelingen laden...");
 
     const { data, error } = await supabaseClient
@@ -221,8 +234,13 @@ async function loadReviews() {
         .order("created_at", { ascending: false });
 
     if (error) {
-        console.error("Fout bij ophalen:", error);
-        showMessage(adminMessage, "De beoordelingen konden niet worden geladen. Controleer je toegangsrechten.");
+        console.error("Fout bij ophalen beoordelingen:", error);
+
+        showMessage(
+            adminMessage,
+            "De beoordelingen konden niet worden geladen. Controleer je toegangsrechten."
+        );
+
         return;
     }
 
@@ -232,47 +250,62 @@ async function loadReviews() {
         adminReviews.appendChild(
             makeElement("p", "Er zijn nog geen beoordelingen ingediend.")
         );
+
         return;
     }
 
     data.forEach((review) => {
+
         const card = document.createElement("article");
-        card.className = "admin-card";
+        card.className = "admin-review-card";
 
         const date = new Date(review.created_at).toLocaleString("nl-BE");
 
-        card.appendChild(makeElement("h3", review.naam));
+        // Naam
+        card.appendChild(
+            makeElement("h3", review.naam)
+        );
 
+        // Sterren
         card.appendChild(
             makeElement("p", "⭐".repeat(review.sterren))
         );
 
+        // Ervaring
         card.appendChild(
             makeElement("p", review.ervaring)
         );
 
+        // Datum
         card.appendChild(
             makeElement("small", "Ingediend op: " + date)
         );
 
+        // Status
         const statusClass = review.status === "approved"
-            ? "status-approved"
-            : "status-pending";
+            ? "admin-status-approved"
+            : "admin-status-pending";
 
         card.appendChild(
-            makeElement("p", "Status: " + review.status, statusClass)
+            makeElement(
+                "p",
+                "Status: " + review.status,
+                statusClass
+            )
         );
 
-        // Foto bekijken
+        // Foto tonen indien aanwezig
         if (review.foto_pad) {
+
             const { data: fotoData } = supabaseClient.storage
                 .from("beoordelingsfotos")
                 .getPublicUrl(review.foto_pad);
 
             const foto = document.createElement("img");
+
             foto.src = fotoData.publicUrl;
             foto.alt = "Foto bij beoordeling van " + review.naam;
-            foto.className = "admin-photo";
+            foto.className = "admin-review-photo";
 
             foto.onerror = () => {
                 foto.replaceWith(
@@ -281,18 +314,27 @@ async function loadReviews() {
             };
 
             card.appendChild(foto);
+
         } else {
+
             card.appendChild(
                 makeElement("p", "Geen foto toegevoegd.")
             );
+
         }
 
+        // Knoppen
         const buttons = document.createElement("div");
         buttons.className = "admin-buttons";
 
         // Goedkeuren
         if (review.status !== "approved") {
-            const approveButton = makeElement("button", "Goedkeuren");
+
+            const approveButton = makeElement(
+                "button",
+                "Goedkeuren"
+            );
+
             approveButton.type = "button";
 
             approveButton.addEventListener("click", () => {
@@ -303,7 +345,11 @@ async function loadReviews() {
         }
 
         // Verwijderen
-        const deleteButton = makeElement("button", "Verwijderen");
+        const deleteButton = makeElement(
+            "button",
+            "Verwijderen"
+        );
+
         deleteButton.type = "button";
 
         deleteButton.addEventListener("click", () => {
@@ -313,12 +359,15 @@ async function loadReviews() {
         buttons.appendChild(deleteButton);
 
         card.appendChild(buttons);
+
         adminReviews.appendChild(card);
+
     });
 }
 
-// Status aanpassen
+// Beoordeling goedkeuren
 async function updateStatus(id, status) {
+
     showMessage(adminMessage, "Beoordeling bijwerken...");
 
     const { error } = await supabaseClient
@@ -327,42 +376,69 @@ async function updateStatus(id, status) {
         .eq("id", id);
 
     if (error) {
-        console.error(error);
-        showMessage(adminMessage, "Goedkeuren is niet gelukt. Controleer je rechten.");
+        console.error("Fout bij goedkeuren:", error);
+
+        showMessage(
+            adminMessage,
+            "Goedkeuren is niet gelukt. Controleer je rechten."
+        );
+
         return;
     }
 
-    showMessage(adminMessage, "Beoordeling goedgekeurd!");
     await loadReviews();
+
+    showMessage(adminMessage, "Beoordeling goedgekeurd!");
 }
 
 // Beoordeling verwijderen
 async function deleteReview(id) {
+
+    const bevestiging = confirm(
+        "Ben je zeker dat je deze beoordeling wilt verwijderen?"
+    );
+
+    if (!bevestiging) {
+        return;
+    }
+
     const { error } = await supabaseClient
         .from("beoordelingen")
         .delete()
         .eq("id", id);
 
     if (error) {
-        console.error(error);
-        showMessage(adminMessage, "Verwijderen is niet gelukt. Controleer je rechten.");
+        console.error("Fout bij verwijderen:", error);
+
+        showMessage(
+            adminMessage,
+            "Verwijderen is niet gelukt. Controleer je rechten."
+        );
+
         return;
     }
 
-    showMessage(adminMessage, "Beoordeling verwijderd!");
     await loadReviews();
+
+    showMessage(adminMessage, "Beoordeling verwijderd!");
 }
 
 // Uitloggen
 document.getElementById("logoutButton").addEventListener("click", async () => {
+
     await supabaseClient.auth.signOut();
+
     adminReviews.replaceChildren();
+
     await checkLogin();
+
 });
 
-// Starten
+// Pagina starten
 checkLogin();
+
 </script>
 
 </body>
 </html>
+
