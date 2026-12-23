@@ -85,7 +85,7 @@ header {
 .hero {
     background-image:
         linear-gradient(rgba(20, 45, 25, 0.35), rgba(20, 45, 25, 0.35)),
-        url("https://www.spaarwinkelen.nl/media/blog/tuin-4.jpg");
+        url("file:///C:/Users/lucas.jacxsens/Downloads/Zonnige%20tuin%20met%20houten%20tuinhuisje.png");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
