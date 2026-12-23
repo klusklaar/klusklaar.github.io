@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beoordelingen | KlusKlaar</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <img src="Vrolijke groene tuinierbadge met duo.png" alt="KlusKlaar logo">
+            <span>KlusKlaar</span>
+        </a>
+
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="klusjes.html">Klusjes</a></li>
+            <li><a href="praktische_info.html">Praktische info</a></li>
+            <li><a href="over_ons.html">Over ons</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="beoordelingen.html" class="active">Beoordelingen</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main>
+
+    <section class="page-hero">
+        <h1>Beoordelingen</h1>
+        <p>Wat vinden onze klanten van KlusKlaar?</p>
+    </section>
+
+    <section class="reviews-section">
+        <h2>Ervaringen van onze klanten</h2>
+
+        <p class="reviews-intro">
+            Bij KlusKlaar vinden we kwaliteit en tevreden klanten belangrijk.
+            Hier kun je lezen hoe anderen hun ervaring met onze klusjesdienst
+            hebben beleefd.
+        </p>
+
+        <div class="reviews-list" id="reviewsList">
+            <p class="no-reviews">Beoordelingen worden geladen...</p>
+        </div>
+    </section>
+
+    <section class="review-form-section">
+        <h2>Deel jouw ervaring</h2>
+
+        <p>
+            Heb je al een klus door KlusKlaar laten uitvoeren?
+            Dan horen we graag wat je ervan vond!
+        </p>
+
+        <form class="review-form" id="reviewForm">
+
+            <label for="naam">Naam</label>
+            <input type="text" id="naam" name="naam"
+                   placeholder="Je naam" required maxlength="100">
+
+            <label for="email">E-mailadres</label>
+            <input type="email" id="email" name="email"
+                   placeholder="Je e-mailadres" required>
+
+            <label for="sterren">Jouw beoordeling</label>
+            <select id="sterren" name="sterren" required>
+                <option value="">Kies een beoordeling</option>
+                <option value="5">★★★★★ - Uitstekend</option>
+                <option value="4">★★★★☆ - Zeer goed</option>
+                <option value="3">★★★☆☆ - Goed</option>
+                <option value="2">★★☆☆☆ - Matig</option>
+                <option value="1">★☆☆☆☆ - Slecht</option>
+            </select>
+
+            <label for="ervaring">Jouw ervaring</label>
+            <textarea id="ervaring" name="ervaring"
+                      rows="5"
+                      placeholder="Vertel ons wat je van KlusKlaar vond..."
+                      required maxlength="3000"></textarea>
+
+            <button type="submit" id="submitReview">
+                Beoordeling indienen
+            </button>
+
+            <p id="formMessage" role="status" aria-live="polite"></p>
+
+        </form>
+
+        <p class="review-note">
+            Je beoordeling wordt eerst gecontroleerd voordat ze
+            op de website verschijnt. Je e-mailadres wordt niet
+            openbaar weergegeven.
+        </p>
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 KlusKlaar – Jouw klus, onze zorg.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL = "https://vtfzrqtplgbuksgmceei.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Xfa3AQ23zoGTuCD95wks4Q_-NgMdCPi";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    const reviewForm = document.getElementById("reviewForm");
+    const formMessage = document.getElementById("formMessage");
+    const submitButton = document.getElementById("submitReview");
+    const reviewsList = document.getElementById("reviewsList");
+
+    // Goedgekeurde beoordelingen ophalen
+    async function laadBeoordelingen() {
+        const { data, error } = await supabaseClient
+            .from("publieke_beoordelingen")
+            .select("naam, sterren, ervaring, created_at")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            reviewsList.innerHTML =
+                "<p>De beoordelingen konden momenteel niet geladen worden.</p>";
+            console.error(error);
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            reviewsList.innerHTML =
+                '<p class="no-reviews">Er zijn momenteel nog geen gepubliceerde beoordelingen.</p>';
+            return;
+        }
+
+        reviewsList.innerHTML = "";
+
+        data.forEach((review) => {
+            const article = document.createElement("article");
+            article.className = "review-card";
+
+            const naam = document.createElement("h3");
+            naam.textContent = review.naam;
+
+            const sterren = document.createElement("p");
+            sterren.textContent = "★".repeat(review.sterren) +
+                "☆".repeat(5 - review.sterren);
+            sterren.setAttribute("aria-label", review.sterren + " op 5 sterren");
+
+            const ervaring = document.createElement("p");
+            ervaring.textContent = review.ervaring;
+
+            article.appendChild(naam);
+            article.appendChild(sterren);
+            article.appendChild(ervaring);
+
+            reviewsList.appendChild(article);
+        });
+    }
+
+    // Nieuwe beoordeling indienen
+    reviewForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Bezig met indienen...";
+        formMessage.textContent = "";
+
+        const beoordeling = {
+            naam: document.getElementById("naam").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            sterren: Number(document.getElementById("sterren").value),
+            ervaring: document.getElementById("ervaring").value.trim(),
+            status: "pending"
+        };
+
+        const { error } = await supabaseClient
+            .from("beoordelingen")
+            .insert([beoordeling]);
+
+        if (error) {
+            console.error(error);
+            formMessage.textContent =
+                "Er ging iets mis. Probeer het later opnieuw.";
+        } else {
+            formMessage.textContent =
+                "Bedankt! Je beoordeling is ingediend en wordt eerst gecontroleerd.";
+            reviewForm.reset();
+        }
+
+        submitButton.disabled = false;
+        submitButton.textContent = "Beoordeling indienen";
+    });
+
+    laadBeoordelingen();
+</script>
+
+</body>
+</html>
+```

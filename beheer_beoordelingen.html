@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beheer beoordelingen | KlusKlaar</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <a href="index.html" class="logo">
+            <img src="Vrolijke groene tuinierbadge met duo.png" alt="KlusKlaar logo">
+            <span>KlusKlaar</span>
+        </a>
+        <a href="index.html">Terug naar de website</a>
+    </nav>
+</header>
+
+<main>
+    <section class="review-form-section">
+        <h1>Beheer KlusKlaar</h1>
+
+        <div id="loginSection">
+            <h2>Inloggen</h2>
+            <p>Log in om beoordelingen te beheren.</p>
+
+            <form id="loginForm" class="review-form">
+                <label for="email">E-mailadres</label>
+                <input type="email" id="email" required>
+
+                <label for="password">Wachtwoord</label>
+                <input type="password" id="password" required>
+
+                <button type="submit">Inloggen</button>
+                <p id="loginMessage" role="status"></p>
+            </form>
+        </div>
+
+        <div id="adminSection" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap;">
+                <h2>Ingediende beoordelingen</h2>
+                <button type="button" id="logoutButton">Uitloggen</button>
+            </div>
+
+            <p id="adminMessage" role="status"></p>
+            <div id="adminReviews"></div>
+        </div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://vtfzrqtplgbuksgmceei.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Xfa3AQ23zoGTuCD95wks4Q_-NgMdCPi";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const loginSection = document.getElementById("loginSection");
+const adminSection = document.getElementById("adminSection");
+const loginForm = document.getElementById("loginForm");
+const loginMessage = document.getElementById("loginMessage");
+const adminMessage = document.getElementById("adminMessage");
+const adminReviews = document.getElementById("adminReviews");
+
+function showMessage(element, message) {
+    element.textContent = message;
+}
+
+function makeElement(tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+}
+
+async function checkLogin() {
+    const { data: { session } } =
+        await supabaseClient.auth.getSession();
+
+    if (session) {
+        loginSection.style.display = "none";
+        adminSection.style.display = "block";
+        await loadReviews();
+    } else {
+        loginSection.style.display = "block";
+        adminSection.style.display = "none";
+    }
+}
+
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+    });
+
+    if (error) {
+        showMessage(loginMessage, "Inloggen mislukt. Controleer je gegevens.");
+        return;
+    }
+
+    showMessage(loginMessage, "Inloggen gelukt!");
+    await checkLogin();
+});
+
+async function loadReviews() {
+    adminReviews.replaceChildren();
+    showMessage(adminMessage, "Beoordelingen laden...");
+
+    const { data, error } = await supabaseClient
+        .from("beoordelingen")
+        .select("id, naam, sterren, ervaring, created_at, status")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        showMessage(
+            adminMessage,
+            "De beoordelingen konden niet worden geladen. Controleer je toegangsrechten."
+        );
+        return;
+    }
+
+    showMessage(adminMessage, "");
+
+    if (!data || data.length === 0) {
+        adminReviews.appendChild(
+            makeElement("p", "Er zijn nog geen beoordelingen ingediend.")
+        );
+        return;
+    }
+
+    data.forEach((review) => {
+        const card = document.createElement("article");
+        card.style.cssText =
+            "background:#f3f6ef; padding:20px; margin:15px 0; border-radius:12px;";
+
+        const date = new Date(review.created_at).toLocaleString("nl-BE");
+
+        card.appendChild(makeElement("h3", review.naam));
+        card.appendChild(makeElement("p", "⭐".repeat(review.sterren)));
+        card.appendChild(makeElement("p", review.ervaring));
+        card.appendChild(makeElement("small", "Ingediend op: " + date));
+        card.appendChild(makeElement("p", "Status: " + review.status));
+
+        const buttons = document.createElement("div");
+        buttons.style.cssText =
+            "display:flex; gap:10px; flex-wrap:wrap; margin-top:15px;";
+
+        if (review.status !== "approved") {
+            const approveButton = makeElement("button", "Goedkeuren");
+            approveButton.type = "button";
+            approveButton.addEventListener("click", () =>
+                updateStatus(review.id, "approved")
+            );
+            buttons.appendChild(approveButton);
+        }
+
+        const deleteButton = makeElement("button", "Verwijderen");
+        deleteButton.type = "button";
+        deleteButton.addEventListener("click", () =>
+            deleteReview(review.id)
+        );
+        buttons.appendChild(deleteButton);
+
+        card.appendChild(buttons);
+        adminReviews.appendChild(card);
+    });
+}
+
+async function updateStatus(id, status) {
+    const { error } = await supabaseClient
+        .from("beoordelingen")
+        .update({ status: status })
+        .eq("id", id);
+
+    if (error) {
+        showMessage(adminMessage, "Goedkeuren is niet gelukt. Controleer je rechten.");
+        return;
+    }
+
+    await loadReviews();
+}
+
+async function deleteReview(id) {
+    const { error } = await supabaseClient
+        .from("beoordelingen")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        showMessage(adminMessage, "Verwijderen is niet gelukt. Controleer je rechten.");
+        return;
+    }
+
+    showMessage(adminMessage, "Beoordeling verwijderd!");
+    await loadReviews();
+}
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    await supabaseClient.auth.signOut();
+    adminReviews.replaceChildren();
+    await checkLogin();
+});
+
+checkLogin();
+</script>
+
+</body>
+</html>
