@@ -169,39 +169,95 @@
         });
     }
 
-    // Nieuwe beoordeling indienen
-    reviewForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
+// Nieuwe beoordeling indienen, eventueel met foto
+reviewForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-        submitButton.disabled = true;
-        submitButton.textContent = "Bezig met indienen...";
-        formMessage.textContent = "";
+    submitButton.disabled = true;
+    submitButton.textContent = "Bezig met indienen...";
+    formMessage.textContent = "";
 
+    try {
+        const naam = document.getElementById("naam").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const sterren = Number(document.getElementById("sterren").value);
+        const ervaring = document.getElementById("ervaring").value.trim();
+
+        const fotoBestand = document.getElementById("foto").files[0];
+        let fotoPad = null;
+
+        // Controleren en uploaden van de foto
+        if (fotoBestand) {
+            if (fotoBestand.size > 5 * 1024 * 1024) {
+                throw new Error("De foto mag maximaal 5 MB groot zijn.");
+            }
+
+            const toegestaneTypes = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            if (!toegestaneTypes.includes(fotoBestand.type)) {
+                throw new Error("Gebruik alleen JPG-, PNG- of WebP-foto's.");
+            }
+
+            const extensie = fotoBestand.type === "image/jpeg"
+                ? "jpg"
+                : fotoBestand.type.split("/")[1];
+
+            const bestandsnaam =
+                crypto.randomUUID() + "." + extensie;
+
+            const { error: uploadFout } = await supabaseClient
+                .storage
+                .from("beoordelingsfotos")
+                .upload(bestandsnaam, fotoBestand, {
+                    contentType: fotoBestand.type,
+                    upsert: false
+                });
+
+            if (uploadFout) {
+                throw uploadFout;
+            }
+
+            fotoPad = bestandsnaam;
+        }
+
+        // Beoordeling opslaan
         const beoordeling = {
-            naam: document.getElementById("naam").value.trim(),
-            email: document.getElementById("email").value.trim(),
-            sterren: Number(document.getElementById("sterren").value),
-            ervaring: document.getElementById("ervaring").value.trim(),
+            naam: naam,
+            email: email,
+            sterren: sterren,
+            ervaring: ervaring,
+            foto_pad: fotoPad,
             status: "pending"
         };
 
-        const { error } = await supabaseClient
+        const { error: opslaanFout } = await supabaseClient
             .from("beoordelingen")
             .insert([beoordeling]);
 
-        if (error) {
-            console.error(error);
-            formMessage.textContent =
-                "Er ging iets mis. Probeer het later opnieuw.";
-        } else {
-            formMessage.textContent =
-                "Bedankt! Je beoordeling is ingediend en wordt eerst gecontroleerd.";
-            reviewForm.reset();
+        if (opslaanFout) {
+            throw opslaanFout;
         }
 
+        formMessage.textContent =
+            "Bedankt! Je beoordeling is ingediend en wordt eerst gecontroleerd.";
+
+        reviewForm.reset();
+
+    } catch (error) {
+        console.error("Fout bij indienen:", error);
+
+        formMessage.textContent =
+            error.message || "Er ging iets mis. Probeer het later opnieuw.";
+
+    } finally {
         submitButton.disabled = false;
         submitButton.textContent = "Beoordeling indienen";
-    });
+    }
+});
 
     laadBeoordelingen();
 </script>
